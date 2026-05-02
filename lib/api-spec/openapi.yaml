@@ -3,20 +3,33 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SchoolPay API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: schools
+    description: School management
+  - name: students
+    description: Student management
+  - name: fees
+    description: Fee management
+  - name: payments
+    description: Payment management
+  - name: analytics
+    description: Analytics and reporting
+  - name: notifications
+    description: WhatsApp notifications
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +37,1056 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user (admin or parent)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /schools:
+    get:
+      operationId: listSchools
+      tags: [schools]
+      summary: List all schools (super admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of schools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/School"
+    post:
+      operationId: createSchool
+      tags: [schools]
+      summary: Create a new school
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSchoolBody"
+      responses:
+        "201":
+          description: School created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/School"
+
+  /schools/{schoolId}:
+    get:
+      operationId: getSchool
+      tags: [schools]
+      summary: Get school by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: School details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/School"
+    put:
+      operationId: updateSchool
+      tags: [schools]
+      summary: Update school
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSchoolBody"
+      responses:
+        "200":
+          description: School updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/School"
+
+  /schools/{schoolId}/students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List students in a school
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: classLevel
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive]
+      responses:
+        "200":
+          description: List of students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentWithFees"
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Add a student to a school
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudentBody"
+      responses:
+        "201":
+          description: Student created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /schools/{schoolId}/students/{studentId}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get student details
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student details with payments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentDetail"
+    put:
+      operationId: updateStudent
+      tags: [students]
+      summary: Update student info
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudentBody"
+      responses:
+        "200":
+          description: Student updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+    delete:
+      operationId: deleteStudent
+      tags: [students]
+      summary: Delete a student
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /schools/{schoolId}/fees:
+    get:
+      operationId: listFees
+      tags: [fees]
+      summary: List fee structures for a school
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of fees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Fee"
+    post:
+      operationId: createFee
+      tags: [fees]
+      summary: Create a fee structure
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFeeBody"
+      responses:
+        "201":
+          description: Fee created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fee"
+
+  /schools/{schoolId}/fees/{feeId}:
+    put:
+      operationId: updateFee
+      tags: [fees]
+      summary: Update a fee structure
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: feeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFeeBody"
+      responses:
+        "200":
+          description: Fee updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fee"
+    delete:
+      operationId: deleteFee
+      tags: [fees]
+      summary: Delete a fee structure
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: feeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Fee deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /schools/{schoolId}/payments:
+    get:
+      operationId: listPayments
+      tags: [payments]
+      summary: List all payments for a school
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, paid, failed, cancelled]
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+        - name: month
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentWithDetails"
+    post:
+      operationId: createPayment
+      tags: [payments]
+      summary: Record a payment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentBody"
+      responses:
+        "201":
+          description: Payment recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  /schools/{schoolId}/payments/{paymentId}:
+    put:
+      operationId: updatePayment
+      tags: [payments]
+      summary: Update payment status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePaymentBody"
+      responses:
+        "200":
+          description: Payment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  /schools/{schoolId}/analytics:
+    get:
+      operationId: getSchoolAnalytics
+      tags: [analytics]
+      summary: Get school analytics (revenue, unpaid, collection rate)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: month
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Analytics data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolAnalytics"
+
+  /schools/{schoolId}/analytics/monthly:
+    get:
+      operationId: getMonthlyRevenue
+      tags: [analytics]
+      summary: Get monthly revenue breakdown for the year
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: year
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Monthly revenue data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyRevenue"
+
+  /schools/{schoolId}/notifications/send:
+    post:
+      operationId: sendPaymentReminder
+      tags: [notifications]
+      summary: Send WhatsApp payment reminder (simulated)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendReminderBody"
+      responses:
+        "200":
+          description: Reminder sent (simulated)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationResult"
+
+  /parent/students:
+    get:
+      operationId: getParentStudents
+      tags: [students]
+      summary: Get students linked to authenticated parent
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Parent's students with fees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentDetail"
+
+  /parent/payments:
+    get:
+      operationId: getParentPayments
+      tags: [payments]
+      summary: Get payment history for parent's students
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Payment history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentWithDetails"
+
+  /parent/payments/initiate:
+    post:
+      operationId: initiatePayment
+      tags: [payments]
+      summary: Initiate a mock payment (Wave / Orange Money)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InitiatePaymentBody"
+      responses:
+        "200":
+          description: Payment initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentInitiateResponse"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required: [error]
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success]
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required: [email, password]
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required: [token, user]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [super_admin, school_admin, parent]
+        schoolId:
+          type: integer
+          nullable: true
+      required: [id, email, name, role]
+
+    School:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        address:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        logo:
+          type: string
+          nullable: true
+        studentCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, studentCount, createdAt]
+
+    CreateSchoolBody:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        city:
+          type: string
+        logo:
+          type: string
+      required: [name]
+
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        schoolId:
+          type: integer
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+          nullable: true
+        classLevel:
+          type: string
+        parentName:
+          type: string
+          nullable: true
+        parentPhone:
+          type: string
+          nullable: true
+        parentEmail:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, inactive]
+        enrollmentDate:
+          type: string
+          format: date-time
+      required: [id, schoolId, firstName, lastName, classLevel, status, enrollmentDate]
+
+    StudentWithFees:
+      allOf:
+        - $ref: "#/components/schemas/Student"
+        - type: object
+          properties:
+            totalOwed:
+              type: number
+            totalPaid:
+              type: number
+            balance:
+              type: number
+            paymentStatus:
+              type: string
+              enum: [paid, partial, unpaid]
+          required: [totalOwed, totalPaid, balance, paymentStatus]
+
+    StudentDetail:
+      allOf:
+        - $ref: "#/components/schemas/StudentWithFees"
+        - type: object
+          properties:
+            fees:
+              type: array
+              items:
+                $ref: "#/components/schemas/Fee"
+            recentPayments:
+              type: array
+              items:
+                $ref: "#/components/schemas/Payment"
+          required: [fees, recentPayments]
+
+    CreateStudentBody:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+        classLevel:
+          type: string
+        parentName:
+          type: string
+        parentPhone:
+          type: string
+        parentEmail:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive]
+      required: [firstName, lastName, classLevel]
+
+    Fee:
+      type: object
+      properties:
+        id:
+          type: integer
+        schoolId:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [registration, monthly, annual, other]
+        amount:
+          type: number
+        currency:
+          type: string
+        classLevel:
+          type: string
+          nullable: true
+        dueDay:
+          type: integer
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, schoolId, name, type, amount, currency, isActive, createdAt]
+
+    CreateFeeBody:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [registration, monthly, annual, other]
+        amount:
+          type: number
+        currency:
+          type: string
+        classLevel:
+          type: string
+        dueDay:
+          type: integer
+        description:
+          type: string
+        isActive:
+          type: boolean
+      required: [name, type, amount]
+
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        feeId:
+          type: integer
+        schoolId:
+          type: integer
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [pending, paid, failed, cancelled]
+        method:
+          type: string
+          enum: [wave, orange_money, cash, bank_transfer]
+          nullable: true
+        referenceNumber:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+        month:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, studentId, feeId, schoolId, amount, currency, status, createdAt]
+
+    PaymentWithDetails:
+      allOf:
+        - $ref: "#/components/schemas/Payment"
+        - type: object
+          properties:
+            studentName:
+              type: string
+            feeName:
+              type: string
+            classLevel:
+              type: string
+          required: [studentName, feeName, classLevel]
+
+    CreatePaymentBody:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        feeId:
+          type: integer
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [pending, paid, failed, cancelled]
+        method:
+          type: string
+          enum: [wave, orange_money, cash, bank_transfer]
+        referenceNumber:
+          type: string
+        dueDate:
+          type: string
+        month:
+          type: string
+        notes:
+          type: string
+      required: [studentId, feeId, amount]
+
+    UpdatePaymentBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, paid, failed, cancelled]
+        method:
+          type: string
+          enum: [wave, orange_money, cash, bank_transfer]
+        referenceNumber:
+          type: string
+        paidAt:
+          type: string
+        notes:
+          type: string
+
+    InitiatePaymentBody:
+      type: object
+      properties:
+        paymentId:
+          type: integer
+        method:
+          type: string
+          enum: [wave, orange_money]
+        phoneNumber:
+          type: string
+      required: [paymentId, method, phoneNumber]
+
+    PaymentInitiateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        transactionId:
+          type: string
+        redirectUrl:
+          type: string
+          nullable: true
+        message:
+          type: string
+      required: [success, transactionId, message]
+
+    SchoolAnalytics:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        activeStudents:
+          type: integer
+        totalRevenue:
+          type: number
+        unpaidAmount:
+          type: number
+        collectionRate:
+          type: number
+        paidCount:
+          type: integer
+        unpaidCount:
+          type: integer
+        partialCount:
+          type: integer
+        monthlyRevenue:
+          type: number
+        recentPayments:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentWithDetails"
+      required: [totalStudents, activeStudents, totalRevenue, unpaidAmount, collectionRate, paidCount, unpaidCount, partialCount, monthlyRevenue, recentPayments]
+
+    MonthlyRevenue:
+      type: object
+      properties:
+        month:
+          type: string
+        year:
+          type: integer
+        revenue:
+          type: number
+        payments:
+          type: integer
+      required: [month, year, revenue, payments]
+
+    SendReminderBody:
+      type: object
+      properties:
+        studentIds:
+          type: array
+          items:
+            type: integer
+        message:
+          type: string
+          nullable: true
+        reminderType:
+          type: string
+          enum: [payment_due, payment_overdue, payment_received]
+      required: [studentIds, reminderType]
+
+    NotificationResult:
+      type: object
+      properties:
+        sent:
+          type: integer
+        failed:
+          type: integer
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              studentId:
+                type: integer
+              phone:
+                type: string
+              status:
+                type: string
+              message:
+                type: string
+            required: [studentId, status]
+      required: [sent, failed, results]
