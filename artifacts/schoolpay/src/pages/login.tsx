@@ -113,8 +113,8 @@ export default function Login() {
               
               <div className="mt-4 text-center text-sm text-muted-foreground">
                 <p>Demo Credentials:</p>
-                <p>Admin: admin@school.edu / admin123</p>
-                <p>Parent: parent@example.com / parent123</p>
+                <p>Admin: admin@alazhar-dakar.sn / admin123</p>
+                <p>Parent: mamadou.diop@gmail.com / parent123</p>
               </div>
             </form>
           </Form>
