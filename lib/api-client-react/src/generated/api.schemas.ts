@@ -316,6 +316,22 @@ export interface MonthlyRevenue {
   payments: number;
 }
 
+export type SchoolWithAnalytics = School & {
+  totalRevenue: number;
+  unpaidAmount: number;
+  collectionRate: number;
+  activeStudents: number;
+};
+
+export interface PlatformAnalytics {
+  totalSchools: number;
+  totalStudents: number;
+  totalRevenue: number;
+  totalUnpaid: number;
+  avgCollectionRate: number;
+  schools: SchoolWithAnalytics[];
+}
+
 export type SendReminderBodyReminderType =
   (typeof SendReminderBodyReminderType)[keyof typeof SendReminderBodyReminderType];
 

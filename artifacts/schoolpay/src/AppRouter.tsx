@@ -13,6 +13,10 @@ import AdminFees from "@/pages/admin/fees";
 import AdminPayments from "@/pages/admin/payments";
 import AdminNotifications from "@/pages/admin/notifications";
 
+// Super Admin Pages
+import SuperAdminDashboard from "@/pages/superadmin/dashboard";
+import SuperAdminSchools from "@/pages/superadmin/schools";
+
 // Parent Pages
 import ParentDashboard from "@/pages/parent/dashboard";
 import ParentPayments from "@/pages/parent/payments";
@@ -21,6 +25,14 @@ import ParentPay from "@/pages/parent/pay";
 function AdminPage({ children }: { children: React.ReactNode }) {
   return (
     <ProtectedRoute role="admin">
+      <AppLayout>{children}</AppLayout>
+    </ProtectedRoute>
+  );
+}
+
+function SuperAdminPage({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute role="superadmin">
       <AppLayout>{children}</AppLayout>
     </ProtectedRoute>
   );
@@ -38,6 +50,14 @@ export default function AppRouter() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
+
+      {/* Super Admin Routes */}
+      <Route path="/superadmin/dashboard">
+        <SuperAdminPage><SuperAdminDashboard /></SuperAdminPage>
+      </Route>
+      <Route path="/superadmin/schools">
+        <SuperAdminPage><SuperAdminSchools /></SuperAdminPage>
+      </Route>
 
       {/* Admin Routes — most specific first */}
       <Route path="/admin/students/new">
@@ -100,6 +120,8 @@ function RootRedirect() {
       setLocation("/login");
     } else if (user.role === "parent") {
       setLocation("/parent/dashboard");
+    } else if (user.role === "super_admin") {
+      setLocation("/superadmin/dashboard");
     } else {
       setLocation("/admin/dashboard");
     }

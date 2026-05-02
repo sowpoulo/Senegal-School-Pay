@@ -45,6 +45,39 @@ export const GetMeResponse = zod.object({
 });
 
 /**
+ * @summary Get platform-wide aggregated analytics (super admin only)
+ */
+export const GetPlatformAnalyticsResponse = zod.object({
+  totalSchools: zod.number(),
+  totalStudents: zod.number(),
+  totalRevenue: zod.number(),
+  totalUnpaid: zod.number(),
+  avgCollectionRate: zod.number(),
+  schools: zod.array(
+    zod
+      .object({
+        id: zod.number(),
+        name: zod.string(),
+        address: zod.string().nullish(),
+        phone: zod.string().nullish(),
+        email: zod.string().nullish(),
+        city: zod.string().nullish(),
+        logo: zod.string().nullish(),
+        studentCount: zod.number(),
+        createdAt: zod.coerce.date(),
+      })
+      .and(
+        zod.object({
+          totalRevenue: zod.number(),
+          unpaidAmount: zod.number(),
+          collectionRate: zod.number(),
+          activeStudents: zod.number(),
+        }),
+      ),
+  ),
+});
+
+/**
  * @summary List all schools (super admin)
  */
 export const ListSchoolsResponseItem = zod.object({

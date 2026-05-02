@@ -2,24 +2,30 @@ import React from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "wouter";
 
-export function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: "admin" | "parent" }) {
-  const { user, isLoading, isAdmin, isParent } = useAuth();
+type Role = "admin" | "superadmin" | "parent";
+
+export function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: Role }) {
+  const { user, isLoading, isAdmin, isSuperAdmin, isParent } = useAuth();
   const [, setLocation] = useLocation();
 
   React.useEffect(() => {
-    if (!isLoading && !user) {
+    if (isLoading) return;
+
+    if (!user) {
       setLocation("/login");
+      return;
     }
-    
-    if (!isLoading && user) {
-        if (role === "admin" && !isAdmin) {
-            setLocation("/parent/dashboard");
-        }
-        if (role === "parent" && !isParent) {
-            setLocation("/admin/dashboard");
-        }
+
+    if (role === "superadmin" && !isSuperAdmin) {
+      setLocation(isAdmin ? "/admin/dashboard" : "/parent/dashboard");
     }
-  }, [user, isLoading, setLocation, role, isAdmin, isParent]);
+    if (role === "admin" && !isAdmin) {
+      setLocation(isParent ? "/parent/dashboard" : "/login");
+    }
+    if (role === "parent" && !isParent) {
+      setLocation(isSuperAdmin ? "/superadmin/dashboard" : "/admin/dashboard");
+    }
+  }, [user, isLoading, setLocation, role, isAdmin, isSuperAdmin, isParent]);
 
   if (isLoading) {
     return (
@@ -30,6 +36,7 @@ export function ProtectedRoute({ children, role }: { children: React.ReactNode; 
   }
 
   if (!user) return null;
+  if (role === "superadmin" && !isSuperAdmin) return null;
   if (role === "admin" && !isAdmin) return null;
   if (role === "parent" && !isParent) return null;
 

@@ -8,6 +8,7 @@ import paymentsRouter from "./payments";
 import analyticsRouter from "./analytics";
 import notificationsRouter from "./notifications";
 import parentRouter from "./parent";
+import superadminRouter from "./superadmin";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(paymentsRouter);
 router.use(analyticsRouter);
 router.use(notificationsRouter);
 router.use(parentRouter);
+router.use(superadminRouter);
 
 export default router;

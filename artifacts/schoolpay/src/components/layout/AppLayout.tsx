@@ -12,17 +12,33 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { LogOut, LayoutDashboard, Users, Receipt, CreditCard, Bell, GraduationCap, User } from "lucide-react";
+import {
+  LogOut,
+  LayoutDashboard,
+  Users,
+  Receipt,
+  CreditCard,
+  Bell,
+  GraduationCap,
+  User,
+  Building2,
+  BarChart3,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location, setLocation] = useLocation();
-  const { user, logout, isAdmin, isParent } = useAuth();
+  const { user, logout, isAdmin, isSuperAdmin, isParent } = useAuth();
 
   const handleLogout = () => {
     logout();
     setLocation("/login");
   };
+
+  const superAdminNav = [
+    { name: "Platform Overview", href: "/superadmin/dashboard", icon: BarChart3 },
+    { name: "Schools", href: "/superadmin/schools", icon: Building2 },
+  ];
 
   const adminNav = [
     { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -38,7 +54,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { name: "Pay Now", href: "/parent/pay", icon: CreditCard },
   ];
 
-  const navItems = isAdmin ? adminNav : isParent ? parentNav : [];
+  const navItems = isSuperAdmin ? superAdminNav : isAdmin ? adminNav : isParent ? parentNav : [];
+
+  const roleLabel = isSuperAdmin ? "Super Admin" : isAdmin ? "School Admin" : "Parent";
 
   return (
     <SidebarProvider>
@@ -50,7 +68,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
             <div>
               <h1 className="font-bold text-lg leading-tight text-foreground">SchoolPay</h1>
-              <p className="text-xs text-muted-foreground leading-tight">Senegal</p>
+              <p className="text-xs text-muted-foreground leading-tight">{roleLabel}</p>
             </div>
           </SidebarHeader>
           <SidebarContent className="p-2">

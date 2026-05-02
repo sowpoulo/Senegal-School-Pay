@@ -36,6 +36,7 @@ import type {
   Payment,
   PaymentInitiateResponse,
   PaymentWithDetails,
+  PlatformAnalytics,
   School,
   SchoolAnalytics,
   SendReminderBody,
@@ -272,6 +273,81 @@ export function useGetMe<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetMeQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get platform-wide aggregated analytics (super admin only)
+ */
+export const getGetPlatformAnalyticsUrl = () => {
+  return `/api/admin/platform-analytics`;
+};
+
+export const getPlatformAnalytics = async (
+  options?: RequestInit,
+): Promise<PlatformAnalytics> => {
+  return customFetch<PlatformAnalytics>(getGetPlatformAnalyticsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPlatformAnalyticsQueryKey = () => {
+  return [`/api/admin/platform-analytics`] as const;
+};
+
+export const getGetPlatformAnalyticsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlatformAnalytics>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPlatformAnalytics>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPlatformAnalyticsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPlatformAnalytics>>
+  > = ({ signal }) => getPlatformAnalytics({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlatformAnalytics>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPlatformAnalyticsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlatformAnalytics>>
+>;
+export type GetPlatformAnalyticsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get platform-wide aggregated analytics (super admin only)
+ */
+
+export function useGetPlatformAnalytics<
+  TData = Awaited<ReturnType<typeof getPlatformAnalytics>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPlatformAnalytics>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPlatformAnalyticsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

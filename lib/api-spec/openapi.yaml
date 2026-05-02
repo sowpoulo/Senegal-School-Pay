@@ -24,6 +24,8 @@ tags:
     description: Analytics and reporting
   - name: notifications
     description: WhatsApp notifications
+  - name: superadmin
+    description: Super admin platform management
 paths:
   /healthz:
     get:
@@ -77,6 +79,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/User"
+
+  /admin/platform-analytics:
+    get:
+      operationId: getPlatformAnalytics
+      tags: [superadmin]
+      summary: Get platform-wide aggregated analytics (super admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Platform analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformAnalytics"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /schools:
     get:
@@ -1052,6 +1075,40 @@ components:
         payments:
           type: integer
       required: [month, year, revenue, payments]
+
+    SchoolWithAnalytics:
+      allOf:
+        - $ref: "#/components/schemas/School"
+        - type: object
+          properties:
+            totalRevenue:
+              type: number
+            unpaidAmount:
+              type: number
+            collectionRate:
+              type: number
+            activeStudents:
+              type: integer
+          required: [totalRevenue, unpaidAmount, collectionRate, activeStudents]
+
+    PlatformAnalytics:
+      type: object
+      properties:
+        totalSchools:
+          type: integer
+        totalStudents:
+          type: integer
+        totalRevenue:
+          type: number
+        totalUnpaid:
+          type: number
+        avgCollectionRate:
+          type: number
+        schools:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchoolWithAnalytics"
+      required: [totalSchools, totalStudents, totalRevenue, totalUnpaid, avgCollectionRate, schools]
 
     SendReminderBody:
       type: object

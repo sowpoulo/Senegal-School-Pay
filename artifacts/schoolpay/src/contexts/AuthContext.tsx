@@ -8,6 +8,7 @@ interface AuthContextType {
   login: (token: string, user: User) => void;
   logout: () => void;
   isLoading: boolean;
+  isSuperAdmin: boolean;
   isAdmin: boolean;
   isParent: boolean;
   schoolId: number | null;
@@ -65,6 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     queryClient.clear();
   };
 
+  const isSuperAdmin = user?.role === "super_admin";
   const isAdmin = user?.role === "super_admin" || user?.role === "school_admin";
   const isParent = user?.role === "parent";
   const schoolId = user?.schoolId || null;
@@ -77,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         logout,
         isLoading,
+        isSuperAdmin,
         isAdmin,
         isParent,
         schoolId,
